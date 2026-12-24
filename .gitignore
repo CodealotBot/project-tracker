@@ -1,0 +1,12 @@
+# SQLite database
+*.db
+projects.db
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.env
+
+# OS
+.DS_Store
