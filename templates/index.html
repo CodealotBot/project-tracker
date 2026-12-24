@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project Tracker</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  body { font-family: 'Inter', sans-serif; -webkit-font-smoothing: antialiased; }
+  .progress-track { @apply bg-orange-100 rounded-full h-2.5 w-full overflow-hidden border border-orange-200/50; }
+  .progress-fill { @apply bg-green-500 h-2.5 transition-all duration-500 ease-out; }
+  .project-card { transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease; }
+  .project-card:hover { transform: translate-y(-2px); box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.06), 0 8px 10px -6px rgba(0, 0, 0, 0.04); border-color: rgba(249, 115, 22, 0.25); }
+  .btn-orange { @apply bg-orange-600 hover:bg-orange-700 active:bg-orange-800 transition-all duration-150; }
+  .btn-green { @apply bg-green-500 hover:bg-green-600 active:bg-green-700 transition-all duration-150; }
+  .input-field { @apply block w-full px-4 py-2.5 text-orange-900 border border-orange-200 rounded-lg shadow-sm focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none placeholder:text-orange-400/60; }
+</style>
+</head>
+<body class="bg-orange-50 min-h-screen">
+<div class="max-w-4xl mx-auto py-10 px-4 sm:px-6 lg:px-8">
+
+  <!-- Header -->
+  <div class="flex flex-col md:flex-row md:items-center justify-between mb-10 gap-4">
+    <div>
+      <h1 class="text-3xl font-bold text-orange-800 tracking-tight">Project Tracker</h1>
+      <p class="text-orange-600 text-sm font-medium mt-1">Create projects, check off items, watch progress grow.</p>
+    </div>
+    <a href="#" onclick="document.getElementById('new-project-form').scrollIntoView({behavior:'smooth'})" class="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white btn-orange rounded-xl shadow-sm whitespace-nowrap">
+      <span>+</span> New Project
+    </a>
+  </div>
+
+  <!-- New Project Form -->
+  <div id="new-project-form" class="bg-white rounded-2xl shadow-sm border border-orange-100 p-6 mb-10">
+    <h2 class="text-lg font-semibold text-orange-800 mb-4 flex items-center gap-2">
+      <svg class="w-5 h-5 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
+      Create a project
+    </h2>
+    <form action="/project" method="POST" class="flex flex-col sm:flex-row gap-3">
+      <input type="text" name="name" placeholder="e.g. Website Redesign, Q3 Launch, Learn Rust" required class="flex-1 min-w-0 input-field" />
+      <button type="submit" class="px-7 py-2.5 text-sm font-semibold text-white btn-orange rounded-xl whitespace-nowrap">Create project</button>
+    </form>
+  </div>
+
+  <!-- Projects List -->
+  <div class="flex items-center justify-between mb-4">
+    <h2 class="text-lg font-semibold text-orange-800 flex items-center gap-2">
+      <svg class="w-5 h-5 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"></path></svg>
+      Your projects
+    </h2>
+    {% if projects %}
+    <span class="text-xs font-bold text-orange-300 uppercase tracking-wider">{{ projects|length }} total</span>
+    {% endif %}
+  </div>
+
+  {% if not projects %}
+  <div class="bg-white rounded-2xl shadow-sm border border-orange-100 p-16 text-center">
+    <div class="w-16 h-16 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-4">
+      <svg class="w-8 h-8 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+    </div>
+    <p class="text-orange-500 text-lg font-medium mb-2">No projects yet.</p>
+    <p class="text-orange-400 text-sm">Create your first project above and start checking things off.</p>
+  </div>
+  {% else %}
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+    {% for p in projects %}
+    <a href="{{ url_for('project_detail', project_id=p['id']) }}" class="project-card block bg-white rounded-2xl shadow-sm border border-orange-100 p-6 group">
+      <div class="flex justify-between items-start mb-3">
+        <h3 class="text-lg font-semibold text-orange-900 group-hover:text-orange-700 transition-colors line-clamp-1">{{ p['name'] }}</h3>
+        <span class="text-[10px] font-bold text-orange-200 uppercase tracking-wider bg-orange-50 px-2 py-0.5 rounded">{{ "%.0f"|format(p['progress']) }}%</span>
+      </div>
+      <div class="progress-track mb-3">
+        <div class="progress-fill" style="width: {{ p['progress'] }}%"></div>
+      </div>
+      <div class="flex items-center justify-between text-[11px] text-orange-500 font-medium mt-1">
+        <span>{{ p['done'] }} of {{ p['total'] }} done</span>
+        <span>{{ p['created_at'][:10] }}</span>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+</div>
+</body>
+</html>

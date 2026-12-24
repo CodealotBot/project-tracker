@@ -1,0 +1,16 @@
+version: "3.8"
+
+services:
+  project-tracker:
+    build: .
+    container_name: project-tracker
+    restart: unless-stopped
+    environment:
+      - DB_PATH=/data/projects.db
+    volumes:
+      - project-tracker-data:/data
+    ports:
+      - "127.0.0.1:5000:5000"
+
+volumes:
+  project-tracker-data:
