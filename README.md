@@ -41,17 +41,20 @@ docker compose up -d --build
 # Visit http://localhost:5000
 ```
 
-## Deploy as a custom Umbrel app
+## Deploy on Umbrel (Community App Store)
 
-1. Push this repo to GitHub (already done: `CodealotBot/project-tracker`).
-2. On your Umbrel, go to **App Store → Custom Apps** (sideload).
-3. Enter the Git repository URL: `https://github.com/CodealotBot/project-tracker.git`
-4. Umbrel builds the image from `Dockerfile` and runs `docker-compose.yml`.
-5. The app is exposed at `https://umbrel.local/project-tracker` (or the path Umbrel assigns).
-6. `ewcodealot` has been invited as a collaborator (write access) — accept the invite at the GitHub invitations page.
+Umbrel doesn't support direct app sideloading — you add this repo as a **Community App Store**, then install the app from it.
 
-Data lives in the `project-tracker-data` Docker volume, mapped to `/data` inside the
-container. It survives container restarts and app updates.
+1. On your Umbrel, go to **App Store → Community App Stores**
+2. Add the store URL:
+   ```
+   https://github.com/CodealotBot/project-tracker.git
+   ```
+3. The store appears as "Codealot Apps" — install **Project Tracker** from it
+4. Umbrel builds from the `Dockerfile`, runs `docker-compose.yml`, and exposes the app at `https://umbrel.local/project-tracker`
+5. `ewcodealot` has been invited as a collaborator (write access) — accept the invite at the GitHub invitations page.
+
+Data lives in the `project-tracker-data` Docker volume, mapped to `/data` inside the container. It survives container restarts and app updates.
 
 ## Environment variables
 
