@@ -18,10 +18,10 @@ Umbrel app (Docker Compose) with no authentication — intended for local networ
 - SQLite database
 - Tailwind CSS (CDN) frontend, vanilla JS
 - Gunicorn production server
-- Git-based self-updater
+- GitHub API self-updater (no git required)
 
 ## Update flow
-The home page shows your current version and commit. Click **Check for update** to compare against GitHub. If a newer commit exists, a **Pull update** button appears — clicking it runs `git pull --ff-only` and refreshes the page.
+The home page shows your current version and commit. Click **Check for update** to compare against GitHub. If a newer commit exists, a **Pull update** button appears — clicking it downloads the latest code from GitHub and overwrites local files. After pulling, **restart the Umbrel app** for changes to take effect.
 
 ## Run locally (dev)
 

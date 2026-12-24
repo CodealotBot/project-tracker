@@ -1,6 +1,10 @@
 import os
 import sqlite3
-import subprocess
+import urllib.request
+import json
+import zipfile
+import io
+import shutil
 from datetime import datetime, timezone
 
 from flask import Flask, render_template, request, redirect, url_for, jsonify
@@ -13,19 +17,13 @@ CURRENT_VERSION = "1.0.0"
 
 
 def get_current_commit():
+    """Read the current commit from a VERSION file, or fall back to CURRENT_VERSION."""
+    version_file = os.path.join(REPO_DIR, ".version")
     try:
-        result = subprocess.run(
-            ["git", "rev-parse", "HEAD"],
-            cwd=REPO_DIR,
-            capture_output=True,
-            text=True,
-            timeout=5,
-        )
-        if result.returncode == 0:
-            return result.stdout.strip()[:7]
+        with open(version_file) as f:
+            return f.read().strip()[:7]
     except Exception:
-        pass
-    return "unknown"
+        return CURRENT_VERSION
 
 
 def get_db():
@@ -240,20 +238,61 @@ def check_update():
 
 @app.route("/update/pull", methods=["POST"])
 def pull_update():
-    """Pull the latest changes from the origin remote and report the new commit."""
+    """Download the latest code from GitHub and overwrite local files.
+    No git required — fetches the main branch ZIP directly."""
     try:
-        result = subprocess.run(
-            ["git", "pull", "--ff-only", "origin", "main"],
-            cwd=REPO_DIR,
-            capture_output=True,
-            text=True,
-            timeout=30,
-        )
-        new_commit = get_current_commit()
+        zip_url = f"https://github.com/{GITHUB_REPO}/archive/refs/heads/main.zip"
+        req = urllib.request.Request(zip_url, headers={"User-Agent": "project-tracker"})
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            zip_data = resp.read()
+
+        zip_file = zipfile.ZipFile(io.BytesIO(zip_data))
+        # The ZIP extracts into a folder like project-tracker-main/
+        extracted_names = zip_file.namelist()
+        extract_root = extracted_names[0].split("/")[0]  # e.g. "project-tracker-main"
+
+        # Extract to temp dir
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmpdir:
+            zip_file.extractall(tmpdir)
+            src_dir = os.path.join(tmpdir, extract_root, "codealot-project-tracker")
+
+            # Files to update (skip database, screenshots, .git)
+            update_files = []
+            for root, dirs, files in os.walk(src_dir):
+                # Skip __pycache__, .git, screenshots
+                dirs[:] = [d for d in dirs if d not in ("__pycache__", ".git")]
+                for fname in files:
+                    if fname == "projects.db":
+                        continue
+                    rel_path = os.path.relpath(os.path.join(root, fname), src_dir)
+                    update_files.append(rel_path)
+
+            for rel_path in update_files:
+                src_path = os.path.join(src_dir, rel_path)
+                dst_path = os.path.join(REPO_DIR, rel_path)
+                os.makedirs(os.path.dirname(dst_path), exist_ok=True)
+                shutil.copy2(src_path, dst_path)
+
+        # Update the version file
+        try:
+            latest = urllib.request.Request(
+                f"https://api.github.com/repos/{GITHUB_REPO}/commits/main",
+                headers={"User-Agent": "project-tracker"},
+            )
+            with urllib.request.urlopen(latest, timeout=8) as resp:
+                data = json.loads(resp.read().decode())
+                new_sha = data.get("sha", "")[:7]
+            with open(os.path.join(REPO_DIR, ".version"), "w") as f:
+                f.write(new_sha)
+        except Exception:
+            pass
+
         return jsonify({
-            "ok": result.returncode == 0,
-            "output": result.stdout + result.stderr,
-            "new_commit": new_commit,
+            "ok": True,
+            "output": f"Updated {len(update_files)} files from GitHub main branch.",
+            "new_commit": get_current_commit(),
+            "restart_required": True,
         })
     except Exception as exc:
         return jsonify({"ok": False, "output": str(exc), "new_commit": get_current_commit()}), 500
