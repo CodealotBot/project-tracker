@@ -17,8 +17,9 @@ services:
       - sh
       - -c
       - |
+        mkdir -p /app
         pip install --no-cache-dir flask gunicorn
-        python3 -c 'import urllib.request; urllib.request.urlretrieve("https://raw.githubusercontent.com/CodealotBot/project-tracker/main/codealot-project-tracker/start.sh","/app/start.sh")'
+        python3 -c 'import urllib.request; urllib.request.urlretrieve("https://raw.githubusercontent.com/CodealotBot/project-tracker/main/codealot-project-tracker/start.sh", "/app/start.sh")'
         sh /app/start.sh
 
 volumes:
