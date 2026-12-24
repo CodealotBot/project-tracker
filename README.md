@@ -10,6 +10,7 @@ Umbrel app (Docker Compose) with no authentication — intended for local networ
 - Check items off to update a progress bar (green)
 - Edit or delete individual items
 - Delete entire projects
+- **Update button:** check for new versions from GitHub and pull them (`/update/check`, `/update/pull`)
 - Persistent SQLite database (stored in a Docker volume)
 
 ## Tech
@@ -17,6 +18,10 @@ Umbrel app (Docker Compose) with no authentication — intended for local networ
 - SQLite database
 - Tailwind CSS (CDN) frontend, vanilla JS
 - Gunicorn production server
+- Git-based self-updater
+
+## Update flow
+The home page shows your current version and commit. Click **Check for update** to compare against GitHub. If a newer commit exists, a **Pull update** button appears — clicking it runs `git pull --ff-only` and refreshes the page.
 
 ## Run locally (dev)
 
@@ -38,11 +43,12 @@ docker compose up -d --build
 
 ## Deploy as a custom Umbrel app
 
-1. Push this repo to GitHub (or host it somewhere reachable by your Umbrel).
-2. On your Umbrel, go to **App Store → Custom Apps** (or sideload via the Umbrel UI).
-3. Enter the Git repository URL for this project.
+1. Push this repo to GitHub (already done: `CodealotBot/project-tracker`).
+2. On your Umbrel, go to **App Store → Custom Apps** (sideload).
+3. Enter the Git repository URL: `https://github.com/CodealotBot/project-tracker.git`
 4. Umbrel builds the image from `Dockerfile` and runs `docker-compose.yml`.
-5. The app is exposed at `https://umbrel.local/project-tracker` (or whatever path Umbrel assigns).
+5. The app is exposed at `https://umbrel.local/project-tracker` (or the path Umbrel assigns).
+6. `ewcodealot` has been invited as a collaborator (write access) — accept the invite at the GitHub invitations page.
 
 Data lives in the `project-tracker-data` Docker volume, mapped to `/data` inside the
 container. It survives container restarts and app updates.
@@ -52,6 +58,7 @@ container. It survives container restarts and app updates.
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `DB_PATH` | `/data/projects.db` | Path to the SQLite database file |
+| `GITHUB_TOKEN` | *(none)* | Optional GitHub PAT for higher API rate limits on update checks |
 
 ## License
 MIT

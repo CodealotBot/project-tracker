@@ -1,11 +1,31 @@
 import os
 import sqlite3
+import subprocess
 from datetime import datetime, timezone
 
-from flask import Flask, render_template, request, redirect, url_for
+from flask import Flask, render_template, request, redirect, url_for, jsonify
 
 app = Flask(__name__)
 DB_PATH = os.environ.get("DB_PATH", "projects.db")
+REPO_DIR = os.path.dirname(os.path.abspath(__file__))
+GITHUB_REPO = "CodealotBot/project-tracker"
+CURRENT_VERSION = "1.0.0"
+
+
+def get_current_commit():
+    try:
+        result = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            cwd=REPO_DIR,
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+        if result.returncode == 0:
+            return result.stdout.strip()[:7]
+    except Exception:
+        pass
+    return "unknown"
 
 
 def get_db():
@@ -67,7 +87,12 @@ def index():
         done = p["done"] or 0
         progress = int((done / total) * 100) if total else 0
         enriched.append({**p, "total": total, "done": done, "progress": progress})
-    return render_template("index.html", projects=enriched)
+    return render_template(
+        "index.html",
+        projects=enriched,
+        current_version=CURRENT_VERSION,
+        local_commit=get_current_commit(),
+    )
 
 
 @app.route("/project", methods=["POST"])
@@ -182,6 +207,56 @@ def delete_project(project_id):
     conn.commit()
     conn.close()
     return redirect(url_for("index"))
+
+
+# --- Update checker ---------------------------------------------------------
+
+@app.route("/update/check", methods=["GET"])
+def check_update():
+    """Compare the local commit against the latest commit on GitHub main."""
+    local = get_current_commit()
+    remote = None
+    ahead = False
+    try:
+        import urllib.request, json
+        url = f"https://api.github.com/repos/{GITHUB_REPO}/commits/main"
+        req = urllib.request.Request(url, headers={"User-Agent": "project-tracker"})
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            data = json.loads(resp.read().decode())
+            remote = data.get("sha", "")[:7]
+    except Exception:
+        remote = None
+
+    if remote and local != "unknown" and remote != local:
+        ahead = True
+
+    return jsonify({
+        "current_version": CURRENT_VERSION,
+        "local_commit": local,
+        "remote_commit": remote,
+        "update_available": ahead,
+    })
+
+
+@app.route("/update/pull", methods=["POST"])
+def pull_update():
+    """Pull the latest changes from the origin remote and report the new commit."""
+    try:
+        result = subprocess.run(
+            ["git", "pull", "--ff-only", "origin", "main"],
+            cwd=REPO_DIR,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        new_commit = get_current_commit()
+        return jsonify({
+            "ok": result.returncode == 0,
+            "output": result.stdout + result.stderr,
+            "new_commit": new_commit,
+        })
+    except Exception as exc:
+        return jsonify({"ok": False, "output": str(exc), "new_commit": get_current_commit()}), 500
 
 
 if __name__ == "__main__":

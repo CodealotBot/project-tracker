@@ -31,6 +31,20 @@
     <a href="#" onclick="document.getElementById('new-project-form').scrollIntoView({behavior:'smooth'})" class="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white btn-orange rounded-xl shadow-sm whitespace-nowrap">
       <span>+</span> New Project
     </a>
+
+    <!-- Update checker -->
+    <div class="flex items-center gap-3">
+      <span class="text-xs font-bold text-orange-300 uppercase tracking-wider px-2 py-1 bg-orange-100 rounded-full border border-orange-200">
+        v{{ current_version }} · {{ local_commit }}
+      </span>
+      <button id="check-update" class="px-4 py-2.5 text-xs font-semibold text-orange-600 hover:text-orange-800 hover:bg-orange-50 rounded-xl border border-orange-200 transition-colors whitespace-nowrap" onclick="checkUpdate()">
+        Check for update
+      </button>
+      <button id="pull-update" class="hidden px-4 py-2.5 text-xs font-semibold text-white bg-green-600 hover:bg-green-700 rounded-xl shadow-sm transition-colors whitespace-nowrap" onclick="pullUpdate()">
+        Pull update
+      </button>
+      <div id="update-status" class="text-xs text-orange-500 font-medium leading-none"></div>
+    </div>
   </div>
 
   <!-- New Project Form -->
@@ -86,4 +100,68 @@
 
 </div>
 </body>
+<script>
+async function checkUpdate() {
+  const btn = document.getElementById('check-update');
+  const status = document.getElementById('update-status');
+  const pullBtn = document.getElementById('pull-update');
+  btn.disabled = true;
+  btn.textContent = 'Checking…';
+  status.textContent = '';
+  pullBtn.classList.add('hidden');
+
+  try {
+    const res = await fetch('/update/check');
+    const data = await res.json();
+    btn.textContent = 'Check for update';
+    btn.disabled = false;
+
+    if (data.update_available) {
+      status.textContent = `Update available (v${data.remote_commit})`;
+      status.className = 'text-xs font-medium text-green-600 leading-none';
+      pullBtn.classList.remove('hidden');
+    } else if (data.local_commit === 'unknown') {
+      status.textContent = 'Could not read local version';
+      status.className = 'text-xs font-medium text-orange-500 leading-none';
+    } else {
+      status.textContent = 'You are up to date.';
+      status.className = 'text-xs font-medium text-orange-500 leading-none';
+    }
+  } catch (err) {
+    btn.textContent = 'Check for update';
+    btn.disabled = false;
+    status.textContent = 'Update check failed.';
+    status.className = 'text-xs font-medium text-red-500 leading-none';
+  }
+}
+
+async function pullUpdate() {
+  const btn = document.getElementById('pull-update');
+  const status = document.getElementById('update-status');
+  btn.disabled = true;
+  btn.textContent = 'Pulling…';
+  status.textContent = '';
+
+  try {
+    const res = await fetch('/update/pull', { method: 'POST' });
+    const data = await res.json();
+    if (data.ok) {
+      status.textContent = 'Pulled successfully — refresh the page to apply.';
+      status.className = 'text-xs font-medium text-green-600 leading-none';
+      btn.textContent = 'Pulled';
+      setTimeout(() => location.reload(), 1500);
+    } else {
+      status.textContent = 'Pull failed: ' + (data.output || 'unknown error').slice(0, 120);
+      status.className = 'text-xs font-medium text-red-500 leading-none';
+      btn.textContent = 'Pull update';
+      btn.disabled = false;
+    }
+  } catch (err) {
+    status.textContent = 'Pull request failed.';
+    status.className = 'text-xs font-medium text-red-500 leading-none';
+    btn.textContent = 'Pull update';
+    btn.disabled = false;
+  }
+}
+</script>
 </html>
