@@ -1,4 +1,4 @@
-FROM python:3.11-slim
+FROM python:3-slim
 
 WORKDIR /app
 
@@ -6,9 +6,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     DB_PATH=/data/projects.db
 
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir flask gunicorn
 
-COPY . .
+COPY app.py templates/ ./
 
 EXPOSE 5000
 
