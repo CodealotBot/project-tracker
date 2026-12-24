@@ -13,4 +13,5 @@ shutil.copy2(src + "/app.py", "/app/app.py")
 shutil.copytree(src + "/templates", "/app/templates", dirs_exist_ok=True)
 '
 
+cd /app
 exec gunicorn -b 0.0.0.0:5000 app:app
