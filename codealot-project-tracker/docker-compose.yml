@@ -13,14 +13,13 @@ services:
       - DB_PATH=/data/projects.db
     volumes:
       - project-tracker-data:/data
-    command: >
-      sh -c "
-        pip install --no-cache-dir flask gunicorn &&
-        curl -sL https://github.com/CodealotBot/project-tracker/archive/refs/heads/main.zip -o /tmp/app.zip &&
-        unzip -o /tmp/app.zip -d /tmp/ &&
-        cp -r /tmp/project-tracker-main/codealot-project-tracker/* /app/ &&
-        exec gunicorn -b 0.0.0.0:5000 app:app
-      "
+    command:
+      - sh
+      - -c
+      - |
+        pip install --no-cache-dir flask gunicorn
+        python3 -c 'import urllib.request; urllib.request.urlretrieve("https://raw.githubusercontent.com/CodealotBot/project-tracker/main/codealot-project-tracker/start.sh","/app/start.sh")'
+        sh /app/start.sh
 
 volumes:
   project-tracker-data:
