@@ -1,0 +1,1 @@
+# SQLite database\n*.db\nprojects.db\n\n# Python\n__pycache__/\n*.py[cod]\n.venv/\n.env\n\n# OS\n.DS_Store
