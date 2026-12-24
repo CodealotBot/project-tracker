@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../static/style.css">
+  <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
 <main class="page-shell">
@@ -117,7 +117,7 @@ async function pullUpdate() {
     const res = await fetch('/update/pull', { method: 'POST' });
     const data = await res.json();
     if (data.ok) {
-      status.textContent = 'Pulled successfully — refresh the page to apply.';
+      status.textContent = 'Pulled successfully — restart the app to apply.';
       status.className = 'status-success';
       btn.textContent = 'Pulled';
       setTimeout(() => location.reload(), 1500);
